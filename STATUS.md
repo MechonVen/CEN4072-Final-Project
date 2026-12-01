@@ -1,4 +1,4 @@
-# STATUS (updated Mon Nov 30 2026, night)
+# STATUS (updated Tue Dec 1 2026, evening)
 
 Branch: `colin/auth-and-tests` (not merged into `main`, so nothing of Jeremias's is touched).
 
@@ -29,19 +29,20 @@ Plus `TotpGeneratorTest` (5 unit tests for the 2FA code generator; supporting, n
 
 ## Verified results (Colin's machine, actually run)
 
-`mvn test`, Chrome 158 headless, JDK 27: **30 tests: 27 passed, 0 failed, 3 skipped.**
-Passed 5 runs in a row (Nov 30) and 4 more (Dec 1). Parallel confirmed (classes start at the same second in the report).
+`mvn test`, Chrome 158, JDK 27, logged in to the real test account (CenFinalProject) through a saved session:
+**30 tests: 28 passed, 0 failed, 2 skipped** (Dec 1 evening). Parallel confirmed (classes start at the same second in the report).
 
-The 3 skips are the tests that need the test account's login (env vars not set on Colin's machine):
-`authenticatedSessionMatchesTestAccount`, `invalidTotpCodeIsRejected`, `loggedInUserCanCreateIssue`.
+The 2 skips:
+- `invalidTotpCodeIsRejected`: needs `GITHUB_TOTP_SECRET`. We log in by hand once instead (ManualSessionSaver), so no 2FA key is set up.
+- `loggedInUserCanCreateIssue`: needs `GITHUB_TEST_REPO` (a repo the test account can write to).
+
+Browsers now open visibly by default so the demo shows them. Set `HEADLESS=true` to hide them.
 
 ## What is NOT done yet
 
-1. **Real login not run yet.** The test account login was shared between us by email (never put it in the
-   repo). Set it in your own terminal and run `mvn test -Dtest=LoginTest` (README > Environment variables).
-   GitHub accepts the account's email in `GITHUB_USERNAME`. Unknown: whether the GitHub password matches the
-   email account's password, and whether the GitHub account has authenticator-app 2FA (if it does, its
-   **setup key** goes in `GITHUB_TOTP_SECRET`; if GitHub emails a device code instead, use ManualSessionSaver).
+1. **Real login: DONE on Colin's machine.** The GitHub password is the same as the email account's. Each person
+   who runs the tests has to run ManualSessionSaver once on their own computer (the saved login is gitignored
+   and never pushed).
 2. Jeremias's 4 classes (above).
 3. Uncomment those 4 classes in `testng.xml`.
 4. Report: fill in the TODO parts of `docs/REPORT_DRAFT.md`, paste code in the appendix,

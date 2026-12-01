@@ -29,7 +29,7 @@ Objectives:
 | Selenium WebDriver 4.52 | Drives Chrome; Selenium Manager downloads the right chromedriver |
 | TestNG 7.12 | Test annotations, assertions, skip handling, parallel runs, HTML reports |
 | dev.samstevens.totp 1.7.1 | Generates RFC 6238 TOTP codes, the same 6-digit codes an authenticator app shows |
-| Google Chrome | Browser under test (headless by default) |
+| Google Chrome | Browser under test (visible by default so the demo shows it; `HEADLESS=true` hides it) |
 
 A throwaway GitHub account was created only for testing, so no personal account is used.
 Its username, password, and TOTP secret are read from environment variables and are never
@@ -96,12 +96,12 @@ Command: `mvn test`. Chrome 158, headless, JDK 27.
 
 | Class | Passed | Failed | Skipped |
 |---|---|---|---|
-| LoginTest | 4 | 0 | 2 |
+| LoginTest | 5 | 0 | 1 |
 | RepositorySearchTest | 6 | 0 | 0 |
 | RepositoryNavigationTest | 6 | 0 | 0 |
 | IssuesTest | 6 | 0 | 1 |
 | TotpGeneratorTest | 5 | 0 | 0 |
-| **Total** | **27** | **0** | **3** |
+| **Total** | **28** | **0** | **2** |
 
 The suite passed 5 times in a row after the stability fixes below, and 4 more times in a row on Dec 1 after the last fix.
 
