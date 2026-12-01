@@ -28,7 +28,7 @@ Nothing secret is stored in the code or the repo. Set these on your own machine 
 
 | Variable | Needed for | Description |
 |---|---|---|
-| `GITHUB_USERNAME` | logged-in tests | Username of the shared **test** account (not your personal account) |
+| `GITHUB_USERNAME` | logged-in tests | Username **or email** of the shared **test** account (not your personal account) |
 | `GITHUB_PASSWORD` | logged-in tests | Password of the test account |
 | `GITHUB_TOTP_SECRET` | logged-in tests | The base32 **setup key** shown when authenticator-app 2FA was turned on for the test account (spaces are fine) |
 | `GITHUB_TEST_REPO` | issue creation test | `owner/name` of a repo the test account can write to |

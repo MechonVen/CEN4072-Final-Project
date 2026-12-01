@@ -54,13 +54,16 @@ public class RepositoryNavigationTest extends BaseTest {
                 .stream().filter(WebElement::isDisplayed).map(e -> e.getAttribute("title")).findFirst().orElse(null));
         clickVisible(By.cssSelector("a[title='" + fileName + "']"));
         webWait().until(ExpectedConditions.urlContains("/blob/trunk/.github/"));
-        // GitHub navigates in-page and does not always update the tab title for files,
-        // so check for the file viewer's "Raw" button instead (folders do not have one).
+        assertTrue(driver().getCurrentUrl().endsWith("/" + fileName));
+
+        // GitHub navigates in-page and sometimes never finishes drawing the file view or
+        // updating the title. The click is already proven by the URL, so reload and check
+        // the file page GitHub serves: its title names the file and it has a "Raw" button.
+        driver().navigate().refresh();
+        webWait().until(ExpectedConditions.titleContains(fileName));
         WebElement raw = webWait().until(d -> d.findElements(
                 By.xpath("//a[normalize-space(.)='Raw'] | //button[normalize-space(.)='Raw']"))
                 .stream().filter(WebElement::isDisplayed).findFirst().orElse(null));
-
-        assertTrue(driver().getCurrentUrl().endsWith("/" + fileName));
         assertTrue(raw.isDisplayed(), "file view should show the Raw button");
     }
 

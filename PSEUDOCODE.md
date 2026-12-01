@@ -13,7 +13,8 @@ FUNCTION env(name):
     IF value is missing or blank: RETURN null
     RETURN trimmed value
 
-username      = env("GITHUB_USERNAME")
+username      = env("GITHUB_USERNAME")             // username OR email
+expectedLogin = username, or null if it contains "@"  // pages show the username, not the email
 password      = env("GITHUB_PASSWORD")
 totpSecret    = env("GITHUB_TOTP_SECRET")
 testRepo      = env("GITHUB_TEST_REPO")              // optional "owner/name"
@@ -210,7 +211,8 @@ TEST protectedPageRedirectsToLogin (negative):
 TEST authenticatedSessionMatchesTestAccount (positive, needs credentials):
     loginOrSkip()
     open /settings/profile
-    ASSERT logged in AND logged-in user == GITHUB_USERNAME
+    ASSERT logged in
+    IF GITHUB_USERNAME is a username (not an email): ASSERT logged-in user == it
 
 TEST invalidTotpCodeIsRejected (negative, needs credentials + TOTP secret):
     IF credentials or secret missing: SKIP
@@ -273,7 +275,10 @@ TEST openingFolderAndFileShowsContents (positive):
     WAIT URL contains /tree/trunk/.github and title contains ".github"
     open the folder; pick the first visible .md or .yml file; click it
     WAIT URL contains /blob/trunk/.github/
-    ASSERT URL ends with the file name AND the "Raw" button is visible (file view)
+    ASSERT URL ends with the file name            // proves the click navigated
+    reload the page                                // in-page view sometimes never finishes drawing
+    WAIT title contains the file name
+    ASSERT the "Raw" button is visible (only file views have it)
 
 TEST issuesTabNavigatesToIssueList (positive):
     open repo; click the Issues tab

@@ -60,8 +60,8 @@ public final class AuthSession {
             // 1. Reuse a saved session.
             List<Map<String, Object>> saved = SessionStore.read(Config.sessionFile());
             if (saved != null && SessionStore.apply(driver, saved)) {
-                if (Config.username() == null
-                        || GitHubAuth.loggedInUser(driver).equalsIgnoreCase(Config.username())) {
+                if (Config.expectedLogin() == null
+                        || GitHubAuth.loggedInUser(driver).equalsIgnoreCase(Config.expectedLogin())) {
                     cookies = SessionStore.capture(driver);
                     System.out.println("[AuthSession] Reused saved GitHub session.");
                     return;

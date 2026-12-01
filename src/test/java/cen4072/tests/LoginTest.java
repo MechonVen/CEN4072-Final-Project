@@ -75,8 +75,8 @@ public class LoginTest extends BaseTest {
         webWait().until(d -> d.getCurrentUrl().contains("/settings/profile"));
 
         assertTrue(GitHubAuth.isLoggedIn(driver()), "should be signed in");
-        if (Config.username() != null) {
-            assertEquals(GitHubAuth.loggedInUser(driver()).toLowerCase(), Config.username().toLowerCase());
+        if (Config.expectedLogin() != null) {
+            assertEquals(GitHubAuth.loggedInUser(driver()).toLowerCase(), Config.expectedLogin().toLowerCase());
         }
     }
 

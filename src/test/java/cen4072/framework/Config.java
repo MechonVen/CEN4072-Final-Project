@@ -8,7 +8,7 @@ import java.nio.file.Paths;
  * Credentials and the TOTP secret are NEVER hardcoded, printed, or written to disk.
  *
  * Environment variables:
- *   GITHUB_USERNAME     - test account username (needed for a fresh login)
+ *   GITHUB_USERNAME     - test account username or email (needed for a fresh login)
  *   GITHUB_PASSWORD     - test account password (needed for a fresh login)
  *   GITHUB_TOTP_SECRET  - base32 setup key of the test account's authenticator app 2FA
  *   GITHUB_TEST_REPO    - optional "owner/name" repo the test account can write to
@@ -36,6 +36,15 @@ public final class Config {
 
     public static String testRepo() {
         return env("GITHUB_TEST_REPO");
+    }
+
+    /**
+     * The GitHub username to expect once logged in, or null if GITHUB_USERNAME is an
+     * email address (GitHub accepts either in the login field, but pages show the username).
+     */
+    public static String expectedLogin() {
+        String user = username();
+        return user == null || user.contains("@") ? null : user;
     }
 
     public static boolean hasLoginCredentials() {

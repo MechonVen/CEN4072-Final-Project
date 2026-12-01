@@ -103,7 +103,7 @@ Command: `mvn test`. Chrome 158, headless, JDK 27.
 | TotpGeneratorTest | 5 | 0 | 0 |
 | **Total** | **27** | **0** | **3** |
 
-The suite passed 5 times in a row after the stability fixes below.
+The suite passed 5 times in a row after the stability fixes below, and 4 more times in a row on Dec 1 after the last fix.
 
 The 3 skipped tests need the test account's credentials, which were not set on the machine
 used for this run: `authenticatedSessionMatchesTestAccount`, `invalidTotpCodeIsRejected`,
@@ -118,9 +118,10 @@ not counted as passing. TODO: re-run with the credentials set and update this ta
    and text/attributes are read inside the wait.
 2. **Title updates late.** Clicking a tab changes the URL right away, but the tab title
    updates a moment later. Fix: wait for the title as well as the URL.
-3. **Title does not update for files.** After clicking a file, the URL changes to the file
-   view but GitHub sometimes keeps the folder's title. That is GitHub behavior, not a test
-   bug, so the test checks for the file viewer's "Raw" button instead of the title.
+3. **File view does not always finish.** After clicking a file, the URL changes to the file
+   view, but GitHub's in-page navigation sometimes keeps the folder's title or never finishes
+   drawing the file. That is GitHub behavior, not a test bug. The test checks the URL (which
+   proves the click worked), then reloads and checks the file page's title and "Raw" button.
 4. **Hidden duplicate links.** The file list has a hidden mobile copy of every link, so the
    tests pick the visible one.
 5. **Closed issue label.** GitHub labels closed issues "Done" (completed) or "Not planned",

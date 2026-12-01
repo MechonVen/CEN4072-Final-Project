@@ -30,16 +30,18 @@ Plus `TotpGeneratorTest` (5 unit tests for the 2FA code generator; supporting, n
 ## Verified results (Colin's machine, actually run)
 
 `mvn test`, Chrome 158 headless, JDK 27: **30 tests: 27 passed, 0 failed, 3 skipped.**
-Passed 5 runs in a row. Parallel confirmed (classes start at the same second in the report).
+Passed 5 runs in a row (Nov 30) and 4 more (Dec 1). Parallel confirmed (classes start at the same second in the report).
 
 The 3 skips are the tests that need the test account's login (env vars not set on Colin's machine):
 `authenticatedSessionMatchesTestAccount`, `invalidTotpCodeIsRejected`, `loggedInUserCanCreateIssue`.
 
 ## What is NOT done yet
 
-1. **Real 2FA login not run yet.** The code is written and the TOTP generator is checked against
-   the RFC 6238 test vectors, but nobody has set `GITHUB_USERNAME` / `GITHUB_PASSWORD` /
-   `GITHUB_TOTP_SECRET` and run it. Needs the test account's authenticator **setup key**.
+1. **Real login not run yet.** The test account login was shared between us by email (never put it in the
+   repo). Set it in your own terminal and run `mvn test -Dtest=LoginTest` (README > Environment variables).
+   GitHub accepts the account's email in `GITHUB_USERNAME`. Unknown: whether the GitHub password matches the
+   email account's password, and whether the GitHub account has authenticator-app 2FA (if it does, its
+   **setup key** goes in `GITHUB_TOTP_SECRET`; if GitHub emails a device code instead, use ManualSessionSaver).
 2. Jeremias's 4 classes (above).
 3. Uncomment those 4 classes in `testng.xml`.
 4. Report: fill in the TODO parts of `docs/REPORT_DRAFT.md`, paste code in the appendix,
