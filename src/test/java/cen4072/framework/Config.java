@@ -14,6 +14,7 @@ import java.nio.file.Paths;
  *   GITHUB_TEST_REPO    - optional "owner/name" repo the test account can write to
  *   GITHUB_SESSION_FILE - optional path for the saved session cookies (default .auth/github-session.json)
  *   HEADLESS            - "true" to hide the browsers (default false, so the demo shows them)
+ *   DEMO_PAUSE_MS       - pause after each page load and before closing (default 1000, 0 = off)
  */
 public final class Config {
 
@@ -49,6 +50,19 @@ public final class Config {
 
     public static boolean hasLoginCredentials() {
         return username() != null && password() != null;
+    }
+
+    /** Pause after each page load and before closing each browser, for the demo (default 1000 ms). */
+    public static long demoPauseMs() {
+        String value = env("DEMO_PAUSE_MS");
+        if (value == null) {
+            return 1000;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            return 1000;
+        }
     }
 
     public static boolean headless() {

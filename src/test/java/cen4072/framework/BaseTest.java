@@ -27,7 +27,21 @@ public abstract class BaseTest {
 
     @AfterMethod(alwaysRun = true)
     public void closeBrowser() {
+        demoPause(); // leave the final page up for a second so the demo can see it
         DriverFactory.quitDriver();
+    }
+
+    /** Short pause so people watching the demo can see each page. DEMO_PAUSE_MS=0 turns it off. */
+    protected void demoPause() {
+        long ms = Config.demoPauseMs();
+        if (ms <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     protected WebDriver driver() {
@@ -71,6 +85,7 @@ public abstract class BaseTest {
 
     protected void open(String path) {
         driver().get(Config.BASE_URL + path);
+        demoPause();
     }
 
     /** GitHub's 404 page; used by the negative tests. */
