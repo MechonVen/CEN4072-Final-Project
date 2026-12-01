@@ -1,5 +1,6 @@
 package cen4072.tests;
 
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import cen4072.framework.BaseTest;
 public class RepositorySearchTest extends BaseTest {
 
     private static final By RESULTS_LIST = By.cssSelector("[data-testid='results-list']");
+    private static final By RESULT_LINKS = By.cssSelector("[data-testid='results-list'] .search-title a");
     private static final By RESULT_ITEMS = By.xpath("//*[@data-testid='results-list']/div");
 
     // opens the repo search page for a query
@@ -49,5 +51,40 @@ public class RepositorySearchTest extends BaseTest {
         for (String item : items) {
             assertTrue(item.contains("Java"), "this result isnt java: " + item);
         }
+    }
+
+    @Test(description = "positive: clicking the first result opens that repo")
+    public void clickingResultOpensRepository() {
+        search("selenium");
+        String href = attributeOf(RESULT_LINKS, "href");
+        // the row can reload right when you click it so keep trying till the click lands
+        webWait().until(d -> {
+            d.findElement(RESULT_LINKS).click();
+            return true;
+        });
+        webWait().until(ExpectedConditions.urlToBe(href));
+        webWait().until(ExpectedConditions.titleContains(href.replace("https://github.com/", "")));
+        String repoName = href.replace("https://github.com/", "");
+        assertTrue(driver().getTitle().contains(repoName), "title should say " + repoName);
+    }
+
+    @Test(description = "boundary: really long search with special characters doesnt break the page")
+    public void longSpecialCharacterQueryHandledGracefully() {
+        // 250 letters plus an html tag, quotes and an & (url encoded)
+        String longQuery = "a".repeat(250) + "+%3Cb+id%3D%22cen4072probe%22%3Ex%3C%2Fb%3E+%22%27%26";
+        search(longQuery);
+        webWait().until(d -> d.getTitle() != null && !d.getTitle().isBlank());
+        assertFalse(isNotFoundPage(), "shouldnt be a 404");
+        assertFalse(driver().getTitle().toLowerCase().contains("error"), "shouldnt be an error page");
+        // if the html tag shows up as a real element the page is injectable
+        assertTrue(driver().findElements(By.id("cen4072probe")).isEmpty(), "search text shouldnt turn into html");
+    }
+
+    @Test(description = "boundary: empty search doesnt show a results list")
+    public void emptyQueryShowsNoResultsList() {
+        search("");
+        webWait().until(d -> d.getTitle() != null && !d.getTitle().isBlank());
+        assertTrue(driver().findElements(RESULTS_LIST).isEmpty(), "empty search shouldnt list repos");
+        assertFalse(isNotFoundPage());
     }
 }
