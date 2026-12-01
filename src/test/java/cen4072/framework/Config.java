@@ -1,0 +1,63 @@
+package cen4072.framework;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/**
+ * Reads all settings from environment variables.
+ * Credentials and the TOTP secret are NEVER hardcoded, printed, or written to disk.
+ *
+ * Environment variables:
+ *   GITHUB_USERNAME     - test account username (needed for a fresh login)
+ *   GITHUB_PASSWORD     - test account password (needed for a fresh login)
+ *   GITHUB_TOTP_SECRET  - base32 setup key of the test account's authenticator app 2FA
+ *   GITHUB_TEST_REPO    - optional "owner/name" repo the test account can write to
+ *   GITHUB_SESSION_FILE - optional path for the saved session cookies (default .auth/github-session.json)
+ *   HEADLESS            - "false" to watch the browser (default true)
+ */
+public final class Config {
+
+    private Config() {
+    }
+
+    public static final String BASE_URL = "https://github.com";
+
+    public static String username() {
+        return env("GITHUB_USERNAME");
+    }
+
+    public static String password() {
+        return env("GITHUB_PASSWORD");
+    }
+
+    public static String totpSecret() {
+        return env("GITHUB_TOTP_SECRET");
+    }
+
+    public static String testRepo() {
+        return env("GITHUB_TEST_REPO");
+    }
+
+    public static boolean hasLoginCredentials() {
+        return username() != null && password() != null;
+    }
+
+    public static boolean headless() {
+        String value = env("HEADLESS");
+        return value == null || !value.equalsIgnoreCase("false");
+    }
+
+    public static Path sessionFile() {
+        String value = env("GITHUB_SESSION_FILE");
+        return value != null ? Paths.get(value) : Paths.get(".auth", "github-session.json");
+    }
+
+    /** Returns the trimmed value, or null when the variable is missing or blank. */
+    private static String env(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+}
