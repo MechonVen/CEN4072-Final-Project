@@ -1,9 +1,12 @@
 package cen4072.tests;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.testng.annotations.Test;
@@ -44,5 +47,59 @@ public class RepositoryNavigationTest extends BaseTest {
         // github changes the url first and the title a sec later so wait for both
         webWait().until(ExpectedConditions.titleContains("Issues"));
         assertTrue(driver().getTitle().startsWith("Issues"), "title was: " + driver().getTitle());
+    }
+
+    @Test(description = "positive: clicking a folder then a file shows the folder and file pages")
+    public void openingFolderAndFileShowsContents() {
+        open(REPO);
+        // the page has a hidden mobile copy of every link so click the one you can see
+        // .github is near the top so it's on screen without scrolling
+        clickVisible(By.cssSelector("a[title='.github']"));
+        webWait().until(ExpectedConditions.urlContains("/tree/trunk/.github"));
+        webWait().until(ExpectedConditions.titleContains(".github"));
+        assertTrue(driver().getTitle().contains(".github"), "title was: " + driver().getTitle());
+
+        open(REPO + "/tree/trunk/.github");
+        String fileName = webWait().until(d -> d.findElements(By.cssSelector("a[title$='.md'], a[title$='.yml']"))
+                .stream().filter(WebElement::isDisplayed).map(e -> e.getAttribute("title")).findFirst().orElse(null));
+        clickVisible(By.cssSelector("a[title='" + fileName + "']"));
+        webWait().until(ExpectedConditions.urlContains("/blob/trunk/.github/"));
+        assertTrue(driver().getCurrentUrl().endsWith("/" + fileName), "should be on the file we clicked");
+
+        // github sometimes never finishes drawing the file after the click. the url already
+        // proves the click worked, so reload and check the file page has its name and a Raw button
+        driver().navigate().refresh();
+        webWait().until(ExpectedConditions.titleContains(fileName));
+        WebElement raw = webWait().until(d -> d.findElements(
+                By.xpath("//a[normalize-space(.)='Raw'] | //button[normalize-space(.)='Raw']"))
+                .stream().filter(WebElement::isDisplayed).findFirst().orElse(null));
+        assertTrue(raw.isDisplayed(), "file page should have the Raw button");
+    }
+
+    // clicks the visible copy of a link, keeps trying if something is covering it or it reloads
+    private void clickVisible(By locator) {
+        webWait().ignoring(ElementClickInterceptedException.class)
+                .ignoring(StaleElementReferenceException.class).until(d -> {
+            WebElement link = d.findElements(locator).stream()
+                    .filter(WebElement::isDisplayed).findFirst().orElse(null);
+            if (link == null) {
+                return false;
+            }
+            link.click();
+            return true;
+        });
+    }
+
+    @Test(description = "negative: a repo that doesnt exist shows the 404 page")
+    public void nonexistentRepositoryShows404() {
+        open("/cen4072-no-owner-zz91/no-repo-zz91");
+        assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());
+    }
+
+    @Test(description = "boundary: a branch that doesnt exist shows a 404")
+    public void nonexistentBranchShows404() {
+        open(REPO + "/tree/no-such-branch-zz91");
+        assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());
+        assertFalse(driver().getCurrentUrl().endsWith(REPO), "shouldnt just go back to the default branch");
     }
 }
