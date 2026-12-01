@@ -13,7 +13,7 @@ import java.nio.file.Paths;
  *   GITHUB_TOTP_SECRET  - base32 setup key of the test account's authenticator app 2FA
  *   GITHUB_TEST_REPO    - optional "owner/name" repo the test account can write to
  *   GITHUB_SESSION_FILE - optional path for the saved session cookies (default .auth/github-session.json)
- *   HEADLESS            - "false" to watch the browser (default true)
+ *   HEADLESS            - "true" to hide the browsers (default false, so the demo shows them)
  */
 public final class Config {
 
@@ -53,7 +53,7 @@ public final class Config {
 
     public static boolean headless() {
         String value = env("HEADLESS");
-        return value == null || !value.equalsIgnoreCase("false");
+        return value != null && value.equalsIgnoreCase("true");
     }
 
     public static Path sessionFile() {

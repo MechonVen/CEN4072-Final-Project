@@ -19,7 +19,7 @@ password      = env("GITHUB_PASSWORD")
 totpSecret    = env("GITHUB_TOTP_SECRET")
 testRepo      = env("GITHUB_TEST_REPO")              // optional "owner/name"
 sessionFile   = env("GITHUB_SESSION_FILE") OR ".auth/github-session.json"
-headless      = env("HEADLESS") is not "false"
+headless      = env("HEADLESS") is "true"   (default: browsers are visible)
 
 RULE: credentials are never hardcoded, printed, logged, or committed.
 ```

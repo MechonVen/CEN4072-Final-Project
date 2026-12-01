@@ -33,7 +33,7 @@ Nothing secret is stored in the code or the repo. Set these on your own machine 
 | `GITHUB_TOTP_SECRET` | logged-in tests | The base32 **setup key** shown when authenticator-app 2FA was turned on for the test account (spaces are fine) |
 | `GITHUB_TEST_REPO` | issue creation test | `owner/name` of a repo the test account can write to |
 | `GITHUB_SESSION_FILE` | optional | Where the saved login cookies go (default `.auth/github-session.json`, gitignored) |
-| `HEADLESS` | optional | `false` to watch the browsers; default is headless |
+| `HEADLESS` | optional | `true` to hide the browsers; by default they open visibly so you can watch |
 
 Windows PowerShell (current window only):
 
