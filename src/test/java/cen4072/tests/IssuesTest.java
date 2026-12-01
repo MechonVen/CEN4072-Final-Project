@@ -10,9 +10,11 @@ import java.util.List;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import cen4072.framework.BaseTest;
+import cen4072.framework.Config;
 
 // fourth class (Colin): github issues, the list, filters, opening one, and who can make one
 public class IssuesTest extends BaseTest {
@@ -55,5 +57,50 @@ public class IssuesTest extends BaseTest {
         webWait().until(ExpectedConditions.textToBePresentInElementLocated(
                 By.tagName("main"), "No results matched your search"));
         assertEquals(driver().findElements(ISSUE_LINKS).size(), 0, "should be no issues listed");
+    }
+
+    @Test(description = "positive: clicking an issue opens it with the same title")
+    public void openingIssueShowsMatchingTitle() {
+        open(PUBLIC_REPO + "/issues");
+        String listTitle = textOf(ISSUE_LINKS);
+        // the row can reload right when you click it so keep trying till the click lands
+        webWait().until(d -> {
+            d.findElement(ISSUE_LINKS).click();
+            return true;
+        });
+        webWait().until(ExpectedConditions.urlMatches("/issues/\\d+$"));
+        assertEquals(textOf(By.cssSelector("[data-testid='issue-title']")), listTitle, "title should match the list");
+    }
+
+    @Test(description = "boundary: an issue number way past the last one shows a 404")
+    public void nonexistentIssueShows404() {
+        open(PUBLIC_REPO + "/issues/999999999");
+        assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());
+    }
+
+    @Test(description = "negative: logged out user cant open the new issue form")
+    public void newIssueRequiresLogin() {
+        open(PUBLIC_REPO + "/issues/new");
+        webWait().until(ExpectedConditions.urlContains("/login"));
+        assertTrue(driver().getCurrentUrl().contains("return_to="), "login should remember where you were going");
+        assertTrue(driver().getTitle().contains("Sign in"), "should be on the sign in page");
+    }
+
+    @Test(description = "positive (logged in): test account can make an issue in the test repo")
+    public void loggedInUserCanCreateIssue() {
+        if (Config.testRepo() == null) {
+            throw new SkipException("Set GITHUB_TEST_REPO=owner/name (a repo the test account can write to)");
+        }
+        loginOrSkip();
+        // timestamp in the title so every run makes a different issue
+        String title = "CEN4072 automated test issue " + System.currentTimeMillis();
+        open("/" + Config.testRepo() + "/issues/new");
+        WebElement titleBox = waitFor(By.cssSelector("input[aria-label='Add a title'], #issue_title"));
+        titleBox.sendKeys(title);
+        WebElement create = webWait().until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//button[normalize-space(.)='Create' or normalize-space(.)='Submit new issue']")));
+        create.click();
+        webWait().until(ExpectedConditions.urlMatches("/issues/\\d+$"));
+        assertEquals(textOf(By.cssSelector("[data-testid='issue-title']")), title, "new issue should have our title");
     }
 }
