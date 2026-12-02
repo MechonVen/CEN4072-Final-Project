@@ -12,11 +12,11 @@
             <class name="cen4072.tests.RepositoryNavigationTest"/>
             <class name="cen4072.tests.IssuesTest"/>
 
-            <!-- Jeremias's classes: uncomment each one when it is added -->
-            <!-- <class name="cen4072.tests.CollaboratorInviteTest"/> -->
-            <!-- <class name="cen4072.tests.PullRequestTest"/> -->
-            <!-- <class name="cen4072.tests.StarWatchForkTest"/> -->
-            <!-- <class name="cen4072.tests.ProfileSettingsTest"/> -->
+            <!-- Jeremias's classes -->
+            <class name="cen4072.tests.CollaboratorInviteTest"/>
+            <class name="cen4072.tests.PullRequestTest"/>
+            <class name="cen4072.tests.StarWatchForkTest"/>
+            <class name="cen4072.tests.ProfileSettingsTest"/>
 
             <!-- Supporting unit tests for the TOTP generator (no browser) -->
             <class name="cen4072.tests.TotpGeneratorTest"/>
