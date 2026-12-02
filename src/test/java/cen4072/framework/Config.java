@@ -14,7 +14,8 @@ import java.nio.file.Paths;
  *   GITHUB_TEST_REPO    - optional "owner/name" repo the test account can write to
  *   GITHUB_SESSION_FILE - optional path for the saved session cookies (default .auth/github-session.json)
  *   HEADLESS            - "true" to hide the browsers (default false, so the demo shows them)
- *   DEMO_PAUSE_MS       - pause before/after each click, typing and page load, and before closing (default 1000, 0 = off)
+ *   DEMO_PAUSE_MS       - pause before/after each click, typing and page load (default 500, 0 = off)
+ *   DEMO_TEST_PAUSE_MS  - pause between tests, before each browser closes (default 1000, 0 = off)
  */
 public final class Config {
 
@@ -52,16 +53,25 @@ public final class Config {
         return username() != null && password() != null;
     }
 
-    /** Pause after each page load and before closing each browser, for the demo (default 1000 ms). */
+    /** pause before/after each click, typing and page load, for the demo (default 500 ms) */
     public static long demoPauseMs() {
-        String value = env("DEMO_PAUSE_MS");
+        return millis("DEMO_PAUSE_MS", 500);
+    }
+
+    /** pause between tests, before each browser closes (default 1000 ms) */
+    public static long demoTestPauseMs() {
+        return millis("DEMO_TEST_PAUSE_MS", 1000);
+    }
+
+    private static long millis(String name, long fallback) {
+        String value = env(name);
         if (value == null) {
-            return 1000;
+            return fallback;
         }
         try {
             return Long.parseLong(value.trim());
         } catch (NumberFormatException e) {
-            return 1000;
+            return fallback;
         }
     }
 

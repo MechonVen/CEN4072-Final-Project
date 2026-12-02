@@ -34,7 +34,8 @@ Nothing secret is stored in the code or the repo. Set these on your own machine 
 | `GITHUB_TEST_REPO` | issue creation test | `owner/name` of a repo the test account can write to |
 | `GITHUB_SESSION_FILE` | optional | Where the saved login cookies go (default `.auth/github-session.json`, gitignored) |
 | `HEADLESS` | optional | `true` to hide the browsers; by default they open visibly so you can watch |
-| `DEMO_PAUSE_MS` | optional | Pause (ms) before and after every click, typing and page load (the element is outlined in red first), and before each browser closes, so the demo is easy to follow. Default `1000`, `0` turns it off |
+| `DEMO_PAUSE_MS` | optional | Pause (ms) before and after every click, typing and page load (the element is outlined in red first). Default `500`, `0` turns it off |
+| `DEMO_TEST_PAUSE_MS` | optional | Pause (ms) between tests, before each browser closes. Default `1000` |
 
 Windows PowerShell (current window only):
 
@@ -64,7 +65,8 @@ app on the test account to get a new key (add it to your phone app too).
 ## Running the tests
 
 ```bash
-mvn test                                   # full suite from testng.xml (parallel)
+mvn test                                   # full suite, one test at a time (demo)
+mvn test -DsuiteXmlFile=testng-parallel.xml   # same suite, 4 classes in parallel, one per screen corner
 mvn test -Dtest=LoginTest                  # one class
 mvn test -Dtest=IssuesTest#newIssueRequiresLogin   # one method
 ```

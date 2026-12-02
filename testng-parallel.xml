@@ -1,0 +1,25 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Runs test CLASSES in parallel, up to 4 at a time. Each test method gets its own
+  ChromeDriver held in a ThreadLocal (see DriverFactory), so browsers never collide.
+-->
+<suite name="CEN4072 GitHub Selenium Suite (parallel)" parallel="classes" thread-count="4" verbose="2">
+    <test name="GitHub tests">
+        <classes>
+            <!-- Colin's classes -->
+            <class name="cen4072.tests.LoginTest"/>
+            <class name="cen4072.tests.RepositorySearchTest"/>
+            <class name="cen4072.tests.RepositoryNavigationTest"/>
+            <class name="cen4072.tests.IssuesTest"/>
+
+            <!-- Jeremias's classes: uncomment each one when it is added -->
+            <!-- <class name="cen4072.tests.CollaboratorInviteTest"/> -->
+            <!-- <class name="cen4072.tests.PullRequestTest"/> -->
+            <!-- <class name="cen4072.tests.StarWatchForkTest"/> -->
+            <!-- <class name="cen4072.tests.ProfileSettingsTest"/> -->
+
+            <!-- Supporting unit tests for the TOTP generator (no browser) -->
+            <class name="cen4072.tests.TotpGeneratorTest"/>
+        </classes>
+    </test>
+</suite>

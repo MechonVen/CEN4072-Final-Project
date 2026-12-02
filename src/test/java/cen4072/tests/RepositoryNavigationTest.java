@@ -69,6 +69,17 @@ public class RepositoryNavigationTest extends BaseTest {
         // github sometimes never finishes drawing the file after the click. the url already
         // proves the click worked, so reload and check the file page has its name and a Raw button
         driver().navigate().refresh();
+        // github sometimes sends its "Unicorn!" 503 page for file views, thats on their end so reload (3 tries max)
+        for (int tries = 0; tries < 3; tries++) {
+            String title = webWait().until(d -> {
+                String t = d.getTitle();
+                return t != null && (t.contains(fileName) || t.contains("Unicorn")) ? t : null;
+            });
+            if (!title.contains("Unicorn")) {
+                break;
+            }
+            driver().navigate().refresh();
+        }
         webWait().until(ExpectedConditions.titleContains(fileName));
         WebElement raw = webWait().until(d -> d.findElements(
                 By.xpath("//a[normalize-space(.)='Raw'] | //button[normalize-space(.)='Raw']"))

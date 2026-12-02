@@ -1,9 +1,10 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <!--
-  Runs test CLASSES in parallel, up to 4 at a time. Each test method gets its own
-  ChromeDriver held in a ThreadLocal (see DriverFactory), so browsers never collide.
+  demo suite: runs ONE test at a time so you can follow it (browser maximized).
+  for the parallel run (4 classes at once, one per screen corner) use testng-parallel.xml:
+  mvn test -DsuiteXmlFile=testng-parallel.xml
 -->
-<suite name="CEN4072 GitHub Selenium Suite" parallel="classes" thread-count="4" verbose="2">
+<suite name="CEN4072 GitHub Selenium Suite" verbose="2">
     <test name="GitHub tests">
         <classes>
             <!-- Colin's classes -->
