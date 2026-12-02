@@ -30,16 +30,8 @@ public final class DriverFactory {
     }
 
     public static WebDriver createDriver() {
-        return createDriver(true);
-    }
-
-    public static WebDriver createDriver(boolean parallel) {
         WebDriver original = newChrome();
-        if (parallel) {
-            snapToCorner(original);
-        } else if (!Config.headless()) {
-            original.manage().window().maximize(); // one at a time, so use the whole screen
-        }
+        snapToCorner(original);
         // wrap the browser so every page load, click and typing pauses for the demo
         WebDriver driver = new EventFiringDecorator<>(new DemoListener(original)).decorate(original);
         DRIVER.set(driver);

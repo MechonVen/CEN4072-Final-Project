@@ -8,7 +8,6 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
-import org.testng.ITestContext;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 
@@ -22,22 +21,19 @@ public abstract class BaseTest {
     protected static final Duration TIMEOUT = Duration.ofSeconds(20);
 
     @BeforeMethod(alwaysRun = true)
-    public void startBrowser(ITestContext context) {
-        // parallel run = each browser gets a corner, one at a time = maximized
-        String parallel = String.valueOf(context.getSuite().getParallel());
-        boolean isParallel = !"none".equalsIgnoreCase(parallel) && !"false".equalsIgnoreCase(parallel)
-                && !"null".equals(parallel) && context.getSuite().getXmlSuite().getThreadCount() > 1;
-        DriverFactory.createDriver(isParallel);
+    public void startBrowser() {
+        DriverFactory.createDriver();
     }
 
     @AfterMethod(alwaysRun = true)
     public void closeBrowser() {
-        demoPause(Config.demoTestPauseMs()); // 1 sec between tests so the last page stays up
+        demoPause(); // leave the final page up for a second so the demo can see it
         DriverFactory.quitDriver();
     }
 
     /** Short pause so people watching the demo can see each page. DEMO_PAUSE_MS=0 turns it off. */
-    protected void demoPause(long ms) {
+    protected void demoPause() {
+        long ms = Config.demoPauseMs();
         if (ms <= 0) {
             return;
         }
