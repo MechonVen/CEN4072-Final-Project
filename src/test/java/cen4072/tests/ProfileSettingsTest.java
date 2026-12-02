@@ -3,13 +3,18 @@ package cen4072.tests;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.annotations.Test;
 
 import cen4072.framework.BaseTest;
@@ -24,7 +29,11 @@ public class ProfileSettingsTest extends BaseTest {
     private static final int BIO_LIMIT = 160;
 
     private static final By NICKNAME = By.cssSelector("span.p-nickname, [itemprop='additionalName']");
-    private static final By NAME_FIELD = By.cssSelector("#user_profile_name, input[name='user[profile_name]']");
+    // The Name input: the long-standing id/name, an aria-label or autocomplete of "name", or the input tied to a "Name" label.
+    private static final By NAME_FIELD = By.xpath(
+            "//input[@id='user_profile_name' or @name='user[profile_name]' or @name='profile_name'"
+                    + " or translate(@aria-label,'NAME','name')='name' or @autocomplete='name']"
+                    + " | //input[@id=//label[normalize-space(.)='Name']/@for]");
     private static final By BIO_FIELD = By.cssSelector("#user_profile_bio, textarea[name='user[profile_bio]']");
 
     private WebElement firstVisible(By locator) {
@@ -86,10 +95,43 @@ public class ProfileSettingsTest extends BaseTest {
     public void loggedInSettingsShowsNameField() {
         loginOrSkip();
         open("/settings/profile");
-        WebElement name = firstVisible(NAME_FIELD);
 
+        // Checked first, without waiting: a bounce to the login page fails in a second with a clear message
+        // instead of timing out later while looking for a field that is not on that page.
         assertTrue(driver().getCurrentUrl().contains("/settings/profile"), "url was: " + driver().getCurrentUrl());
         assertFalse(GitHubAuth.loggedInUser(driver()).isEmpty(), "no signed-in user on the page");
+
+        WebElement name = null;
+        try {
+            WebDriverWait wait = new WebDriverWait(driver(), Duration.ofSeconds(10));
+            wait.ignoring(StaleElementReferenceException.class);
+            name = wait.until(d -> {
+                for (WebElement e : d.findElements(NAME_FIELD)) {
+                    if (e.isDisplayed()) {
+                        return e;
+                    }
+                }
+                return null;
+            });
+        } catch (TimeoutException notFound) {
+            // Say what IS on the page, so the failure message shows which locator to use.
+            StringBuilder inputs = new StringBuilder();
+            try {
+                int shown = 0;
+                for (WebElement e : driver().findElements(By.tagName("input"))) {
+                    if (shown++ == 12) {
+                        break;
+                    }
+                    inputs.append("[id=").append(e.getAttribute("id"))
+                            .append(", name=").append(e.getAttribute("name"))
+                            .append(", aria-label=").append(e.getAttribute("aria-label")).append("] ");
+                }
+            } catch (RuntimeException ignored) {
+                // the list is only extra detail for the failure message
+            }
+            fail("No Name field found on " + driver().getCurrentUrl() + " (title: " + driver().getTitle()
+                    + "). Inputs on the page: " + inputs);
+        }
         assertTrue(name.isEnabled());
     }
 

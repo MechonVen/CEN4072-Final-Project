@@ -4,11 +4,17 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
@@ -24,7 +30,8 @@ import cen4072.framework.Config;
  * Class 5 (Jeremias): GitHub collaborator invitations - invite, invalid user, duplicate, cancel, and access control.
  *
  * The invite tests need two environment variables, and are SKIPPED (never faked as passed) without them:
- *   GITHUB_TEST_REPO          owner/name of a repo the logged-in test account OWNS (it needs Settings access)
+ *   GITHUB_INVITE_REPO        owner/name of a repo the logged-in test account OWNS (it needs Settings access);
+ *                             separate from GITHUB_TEST_REPO, which the other test classes use
  *   GITHUB_INVITEE_USERNAME   a different GitHub account that may receive the invitation (a teammate's own account)
  * Every invite test cancels its invitation again, so the repo is left clean.
  */
@@ -36,14 +43,35 @@ public class CollaboratorInviteTest extends BaseTest {
     private static final By ADD_PEOPLE_BUTTON = By.xpath(
             "//*[(self::button or self::a) and contains(normalize-space(.),'Add people')]");
     private static final By INVITE_INPUT = By.cssSelector(
-            "dialog input[type='text'], modal-dialog input[type='text'], [role='dialog'] input[type='text'],"
-            + " input#search-member, input[name='member']");
-    private static final By SUGGESTION = By.cssSelector("[role='option'], ul[role='listbox'] li, .select-menu-item");
-    private static final By CONFIRM_INVITE = By.xpath("//button[contains(normalize-space(.),'to this repository')]");
+            "dialog input[type='text'], modal-dialog input[type='text'], details-dialog input[type='text'], [role='dialog'] input[type='text'],"
+                    + " dialog input[type='search'], modal-dialog input[type='search'], details-dialog input[type='search'], [role='dialog'] input[type='search'],"
+                    + " input#search-member, input[name='member']");
+    private static final By SUGGESTION = By.cssSelector(
+            "dialog [role='option'], modal-dialog [role='option'], details-dialog [role='option'], [role='dialog'] [role='option'],"
+                    + " dialog ul[role='listbox'] li, modal-dialog ul[role='listbox'] li, details-dialog ul[role='listbox'] li, [role='dialog'] ul[role='listbox'] li,"
+                    + " #repo-add-access-search-results li, .autocomplete-results li");
+    private static final By DIALOG_RADIOS = By.cssSelector(
+            "dialog input[type='radio'], modal-dialog input[type='radio'], details-dialog input[type='radio'], [role='dialog'] input[type='radio']");
+    private static final By DIALOG_BUTTONS = By.cssSelector(
+            "dialog button, dialog input[type='submit'], modal-dialog button, modal-dialog input[type='submit'],"
+                    + " details-dialog button, details-dialog input[type='submit'], [role='dialog'] button, [role='dialog'] input[type='submit']");
+    private static final By CONFIRM_INVITE = By.xpath(
+            "//*[self::dialog or self::modal-dialog or self::details-dialog or @role='dialog']"
+                    + "//*[(self::button or (self::input and @type='submit')) and ("
+                    + "contains(normalize-space(.),'to this repository')"
+                    + " or contains(normalize-space(.),'to repository')"
+                    + " or (contains(normalize-space(.),'Add ') and contains(normalize-space(.),' to '))"
+                    + " or contains(normalize-space(.),'Invite')"
+                    + " or contains(@value,'Invite')"
+                    + " or (@type='submit' and not(contains(normalize-space(.),'Cancel')) and not(contains(normalize-space(.),'Close')))"
+                    + ")]");
     private static final By CONFIRM_CANCEL = By.xpath(
-            "//*[self::dialog or @role='dialog' or self::modal-dialog]//button"
-            + "[contains(normalize-space(.),'Cancel invit') or contains(normalize-space(.),'Confirm')"
-            + " or contains(normalize-space(.),'Remove')]");
+            "//*[self::dialog or @role='dialog' or self::modal-dialog or self::details-dialog]//button"
+                    + "[(contains(normalize-space(.),'Cancel') and contains(normalize-space(.),'invit'))"
+                    + " or contains(normalize-space(.),'Confirm')"
+                    + " or contains(normalize-space(.),'Remove')]");
+    private static final By SUDO_PASSWORD = By.cssSelector("#sudo_password, input[name='sudo_password']");
+    private static final By SUDO_SUBMIT = By.cssSelector("form[action*='sudo'] button[type='submit'], button[type='submit']");
 
     // ---------- helpers ----------
 
@@ -70,8 +98,75 @@ public class CollaboratorInviteTest extends BaseTest {
         return firstVisible(locator, TIMEOUT);
     }
 
-    private int visibleCount(By locator) {
-        return visibleElements(driver(), locator).size();
+    /** Visible suggestion items inside the Add people dialog, excluding empty-state / "no results" rows. */
+    private List<WebElement> selectableSuggestions(WebDriver d) {
+        List<WebElement> matches = new ArrayList<>();
+        for (WebElement e : visibleElements(d, SUGGESTION)) {
+            String text = e.getText().trim().toLowerCase();
+            if (text.isEmpty()) {
+                continue;
+            }
+            if (text.contains("no results")
+                    || text.contains("could not find")
+                    || text.contains("didn't match")
+                    || text.contains("0 results")) {
+                continue;
+            }
+            if ("true".equalsIgnoreCase(e.getAttribute("aria-disabled"))) {
+                continue;
+            }
+            matches.add(e);
+        }
+        return matches;
+    }
+
+    /** Visible and enabled confirm-invite buttons inside the Add people dialog. */
+    private List<WebElement> enabledConfirmButtons(WebDriver d) {
+        List<WebElement> enabled = new ArrayList<>();
+        for (WebElement e : visibleElements(d, CONFIRM_INVITE)) {
+            if (e.isEnabled() && !"true".equalsIgnoreCase(e.getAttribute("aria-disabled"))) {
+                enabled.add(e);
+            }
+        }
+        return enabled;
+    }
+
+    private void ensureRoleSelectedIfPresent(WebDriver d) {
+        List<WebElement> radios = d.findElements(DIALOG_RADIOS);
+        if (radios.isEmpty()) {
+            return;
+        }
+        for (WebElement r : radios) {
+            if (r.isSelected()) {
+                return;
+            }
+        }
+        WebElement first = radios.get(0);
+        try {
+            if (first.isDisplayed()) {
+                first.click();
+            } else {
+                ((JavascriptExecutor) d).executeScript("arguments[0].click();", first);
+            }
+        } catch (RuntimeException ignored) {
+            // best effort
+        }
+    }
+
+    private void logDialogButtons(WebDriver d) {
+        for (WebElement b : d.findElements(DIALOG_BUTTONS)) {
+            try {
+                System.out.println("[CollaboratorInviteTest] Dialog button: tag=" + b.getTagName()
+                        + ", type=" + b.getAttribute("type")
+                        + ", text='" + b.getText().replaceAll("\\s+", " ").trim() + "'"
+                        + ", value='" + b.getAttribute("value") + "'"
+                        + ", displayed=" + b.isDisplayed()
+                        + ", enabled=" + b.isEnabled()
+                        + ", ariaDisabled=" + b.getAttribute("aria-disabled"));
+            } catch (RuntimeException ignored) {
+                // ignore stale elements during diagnostic logging
+            }
+        }
     }
 
     private String bodyText() {
@@ -96,37 +191,159 @@ public class CollaboratorInviteTest extends BaseTest {
         }
     }
 
-    private String repoPath() {
-        if (Config.testRepo() == null) {
-            throw new SkipException("Set GITHUB_TEST_REPO=owner/name (a repo the test account owns)");
+    /**
+     * Reads a setting from:
+     *   1. Process environment variables (System.getenv)
+     *   2. JVM system properties (-DNAME=value)
+     *   3. A local .env file in the project root (if present)
+     * Surrounding quotes and whitespace are stripped.
+     */
+    private static String readSetting(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            value = System.getProperty(name);
         }
-        return "/" + Config.testRepo();
+        if (value == null || value.isBlank()) {
+            value = readFromDotEnv(name);
+        }
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return stripQuotes(value);
+    }
+
+    private static String readFromDotEnv(String name) {
+        Path envFile = Paths.get(".env");
+        if (!Files.isRegularFile(envFile)) {
+            return null;
+        }
+        try {
+            for (String line : Files.readAllLines(envFile, StandardCharsets.UTF_8)) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                if (trimmed.startsWith("export ")) {
+                    trimmed = trimmed.substring("export ".length()).trim();
+                }
+                int eq = trimmed.indexOf('=');
+                if (eq <= 0) {
+                    continue;
+                }
+                String key = trimmed.substring(0, eq).trim();
+                if (key.equals(name)) {
+                    return trimmed.substring(eq + 1).trim();
+                }
+            }
+        } catch (IOException ignored) {
+            // fall back to missing-variable SkipException
+        }
+        return null;
+    }
+
+    private static String stripQuotes(String value) {
+        String trimmed = value.trim();
+        if ((trimmed.startsWith("\"") && trimmed.endsWith("\""))
+                || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
+            trimmed = trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** The test account's own repo, from GITHUB_INVITE_REPO (GITHUB_TEST_REPO is used by the other test classes). */
+    private String repoPath() {
+        String raw = readSetting("GITHUB_INVITE_REPO");
+        if (raw == null) {
+            throw new SkipException(
+                    "GITHUB_INVITE_REPO is not set. Provide it as an environment variable, "
+                            + "a JVM -DGITHUB_INVITE_REPO=owner/name property, or in a .env file.");
+        }
+        String normalized = raw
+                .replaceFirst("^https?://github\\.com/", "")
+                .replaceFirst("\\.git$", "")
+                .replaceAll("^/+|/+$", "");
+        if (!normalized.matches("[A-Za-z0-9._-]+/[A-Za-z0-9._-]+")) {
+            throw new SkipException(
+                    "GITHUB_INVITE_REPO must be owner/name (or a GitHub repo URL), but was: " + raw);
+        }
+        return "/" + normalized;
     }
 
     private String invitee() {
-        String user = System.getenv("GITHUB_INVITEE_USERNAME");
-        if (user == null || !user.trim().matches("[A-Za-z0-9-]+")) {
-            throw new SkipException("Set GITHUB_INVITEE_USERNAME to the GitHub username that should be invited");
+        String user = readSetting("GITHUB_INVITEE_USERNAME");
+        if (user == null) {
+            throw new SkipException(
+                    "GITHUB_INVITEE_USERNAME is not set. Provide it as an environment variable, "
+                            + "a JVM -DGITHUB_INVITEE_USERNAME=user property, or in a .env file.");
         }
-        return user.trim();
+        if (!user.matches("[A-Za-z0-9-]+")) {
+            throw new SkipException("GITHUB_INVITEE_USERNAME is invalid: " + user);
+        }
+        return user;
     }
 
     private void openAccessSettings() {
-        open(repoPath() + "/settings/access");
+        String repo = repoPath();
+        String targetPath = repo + "/settings/access";
+        System.out.println("[CollaboratorInviteTest] Opening " + Config.BASE_URL + targetPath);
+        open(targetPath);
+
+        if (driver().getCurrentUrl().contains("/login")) {
+            throw new SkipException(
+                    "GitHub redirected to /login when opening " + targetPath);
+        }
+
+        if (driver().getCurrentUrl().contains("/sessions/sudo")) {
+            handleSudoPrompt(repo);
+        }
+
         if (isNotFoundPage()) {
-            throw new SkipException("The test account cannot open Settings > Collaborators on " + Config.testRepo());
+            throw new SkipException(
+                    "The test account cannot open Settings > Collaborators on " + repo.substring(1)
+                            + " (404 Not Found - verify the repo exists and the logged-in test account has Admin/Owner access)");
         }
     }
 
-    /** The cancel control inside the list row that mentions this user. */
-    private static By cancelControlFor(String user) {
-        return By.xpath("//*[(self::button or self::summary or self::a) and (contains(normalize-space(.),'Cancel invit')"
-                + " or contains(@aria-label,'Cancel invit'))]" + rowMentioning(user));
+    private void handleSudoPrompt(String repo) {
+        String password = readSetting("GITHUB_PASSWORD");
+        if (password != null) {
+            List<WebElement> passwordFields = visibleElements(driver(), SUDO_PASSWORD);
+            if (!passwordFields.isEmpty()) {
+                passwordFields.get(0).clear();
+                passwordFields.get(0).sendKeys(password);
+                List<WebElement> submitButtons = visibleElements(driver(), SUDO_SUBMIT);
+                if (!submitButtons.isEmpty()) {
+                    submitButtons.get(0).click();
+                    try {
+                        webWait().until(d -> !d.getCurrentUrl().contains("/sessions/sudo"));
+                    } catch (TimeoutException ignored) {
+                        // handled below if still on sudo page
+                    }
+                }
+            }
+        }
+        if (driver().getCurrentUrl().contains("/sessions/sudo")) {
+            throw new SkipException(
+                    "GitHub requested sudo/2FA confirmation to open " + repo.substring(1) + "/settings/access");
+        }
     }
 
-    /** The row's "..." menu button, used when the cancel control is hidden inside it. */
-    private static By rowMenuFor(String user) {
-        return By.xpath("//*[self::summary or (self::button and @aria-haspopup)]" + rowMentioning(user));
+    /** Direct cancel/trash control inside the list row that mentions this user. */
+    private static By cancelControlFor(String user) {
+        return By.xpath(
+                "//*[(self::button or self::summary or self::a) and ("
+                        + "(contains(normalize-space(.),'Cancel') and contains(normalize-space(.),'invit'))"
+                        + " or (contains(@aria-label,'Cancel') and contains(@aria-label,'invit'))"
+                        + " or contains(@aria-label,'Remove')"
+                        + " or contains(@aria-label,'Delete')"
+                        + " or contains(normalize-space(.),'Cancel invit')"
+                        + ")]" + rowMentioning(user));
+    }
+
+    /** Fallback button inside the row (e.g. a "..." menu or trash-icon button with @aria-haspopup). */
+    private static By rowActionButtonFor(String user) {
+        return By.xpath(
+                "//*[self::summary or self::button[@aria-haspopup] or self::button]" + rowMentioning(user));
     }
 
     private static String rowMentioning(String user) {
@@ -138,22 +355,48 @@ public class CollaboratorInviteTest extends BaseTest {
     /** Opens the Add people dialog, searches for the user and sends the invite. False if GitHub did not offer it. */
     private boolean sendInvite(String user) {
         firstVisible(ADD_PEOPLE_BUTTON).click();
-        firstVisible(INVITE_INPUT).sendKeys(user);
+        WebElement input = firstVisible(INVITE_INPUT);
+        input.clear();
+        input.sendKeys(user);
+
+        WebElement option;
         try {
             WebDriverWait wait = new WebDriverWait(driver(), Duration.ofSeconds(10));
             wait.ignoring(StaleElementReferenceException.class);
-            WebElement option = wait.until(d -> {
-                for (WebElement e : visibleElements(d, SUGGESTION)) {
+            option = wait.until(d -> {
+                for (WebElement e : selectableSuggestions(d)) {
                     if (e.getText().toLowerCase().contains(user.toLowerCase())) {
                         return e;
                     }
                 }
                 return null;
             });
-            option.click();
-            firstVisible(CONFIRM_INVITE).click();
+        } catch (TimeoutException e) {
+            System.out.println("[CollaboratorInviteTest] No selectable suggestion matched '" + user + "'");
+            return false;
+        }
+
+        option.click();
+        // GitHub takes a moment after selecting a user to render and enable the "Invite <user>" button.
+        pause(2500);
+
+        try {
+            WebDriverWait confirmWait = new WebDriverWait(driver(), Duration.ofSeconds(15));
+            confirmWait.ignoring(StaleElementReferenceException.class);
+            WebElement confirmBtn = confirmWait.until(d -> {
+                List<WebElement> buttons = enabledConfirmButtons(d);
+                if (!buttons.isEmpty()) {
+                    return buttons.get(0);
+                }
+                ensureRoleSelectedIfPresent(d);
+                buttons = enabledConfirmButtons(d);
+                return buttons.isEmpty() ? null : buttons.get(0);
+            });
+            confirmBtn.click();
             return true;
         } catch (TimeoutException e) {
+            System.out.println("[CollaboratorInviteTest] Confirm invite button did not appear/enable after selecting '" + user + "'");
+            logDialogButtons(driver());
             return false;
         }
     }
@@ -169,21 +412,49 @@ public class CollaboratorInviteTest extends BaseTest {
 
     private void cancelInviteFor(String user) {
         By cancel = cancelControlFor(user);
-        if (visibleCount(cancel) == 0) {
-            List<WebElement> menus = visibleElements(driver(), rowMenuFor(user));
-            if (menus.isEmpty()) {
+        List<WebElement> directCancel = visibleElements(driver(), cancel);
+        if (!directCancel.isEmpty()) {
+            directCancel.get(0).click();
+        } else {
+            List<WebElement> rowButtons = visibleElements(driver(), rowActionButtonFor(user));
+            if (rowButtons.isEmpty()) {
                 throw new SkipException("Could not find a Cancel invite control for " + user);
             }
-            menus.get(0).click();
+            // Click the row's action/trash/menu button (last button in the row is the action icon, not the username link).
+            rowButtons.get(rowButtons.size() - 1).click();
         }
-        firstVisible(cancel).click();
+
+        // Handle either a confirmation dialog ("Cancel MechonVen's invitation") or an opened "..." dropdown menu.
         try {
-            firstVisible(CONFIRM_CANCEL, Duration.ofSeconds(3)).click();
+            firstVisible(CONFIRM_CANCEL, Duration.ofSeconds(5)).click();
         } catch (TimeoutException noConfirmDialog) {
-            // some versions cancel straight away
+            List<WebElement> menuCancel = visibleElements(driver(), cancel);
+            if (!menuCancel.isEmpty()) {
+                menuCancel.get(0).click();
+                try {
+                    firstVisible(CONFIRM_CANCEL, Duration.ofSeconds(5)).click();
+                } catch (TimeoutException ignored) {
+                    // canceled directly from menu
+                }
+            }
         }
-        webWait().until(d -> d.findElement(By.tagName("body")).getText().toLowerCase()
-                .contains(user.toLowerCase()) ? null : Boolean.TRUE);
+
+        // Wait for the confirmation dialog to close, then wait for the user to leave the access list.
+        try {
+            webWait().until(d -> visibleElements(d, CONFIRM_CANCEL).isEmpty() ? Boolean.TRUE : null);
+        } catch (TimeoutException ignored) {
+            // proceed
+        }
+        try {
+            new WebDriverWait(driver(), Duration.ofSeconds(10)).until(d ->
+                    d.findElement(By.tagName("body")).getText().toLowerCase()
+                            .contains(user.toLowerCase()) ? null : Boolean.TRUE);
+        } catch (TimeoutException flashBannerStillShowing) {
+            // A "canceled invitation for <user>" banner may still contain the username; reload to verify list is clean.
+            openAccessSettings();
+            webWait().until(d -> d.findElement(By.tagName("body")).getText().toLowerCase()
+                    .contains(user.toLowerCase()) ? null : Boolean.TRUE);
+        }
     }
 
     /** Starts a test from a clean state: removes a leftover pending invitation for this user, if any. */
@@ -227,11 +498,15 @@ public class CollaboratorInviteTest extends BaseTest {
         loginOrSkip();
         openAccessSettings();
         firstVisible(ADD_PEOPLE_BUTTON).click();
-        firstVisible(INVITE_INPUT).sendKeys(NO_SUCH_USER);
+        WebElement input = firstVisible(INVITE_INPUT);
+        input.clear();
+        input.sendKeys(NO_SUCH_USER);
         pause(3000); // give the user search time to answer; there is nothing to wait FOR in a negative case
 
-        assertEquals(visibleCount(SUGGESTION), 0, "a suggestion was offered for a user that cannot exist");
-        assertEquals(visibleCount(CONFIRM_INVITE), 0, "an invite button was offered for a user that cannot exist");
+        assertEquals(selectableSuggestions(driver()).size(), 0,
+                "a suggestion was offered for a user that cannot exist");
+        assertEquals(enabledConfirmButtons(driver()).size(), 0,
+                "an invite button was offered for a user that cannot exist");
     }
 
     @Test(description = "Negative (authenticated): inviting the same user twice does not create a second entry")
@@ -276,6 +551,8 @@ public class CollaboratorInviteTest extends BaseTest {
 
     @Test(description = "Negative: a logged-out user cannot open a repo's collaborator settings")
     public void accessSettingsHiddenFromLoggedOutUser() {
+        System.out.println("[CollaboratorInviteTest] Opening public logged-out check: "
+                + Config.BASE_URL + "/octocat/Hello-World/settings/access");
         open("/octocat/Hello-World/settings/access");
 
         // GitHub answers a logged-out visitor with a 404 (or a sign-in page); settings are never shown.
