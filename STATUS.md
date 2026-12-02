@@ -1,95 +1,52 @@
-# STATUS (updated Tue Dec 1 2026, night)
+# STATUS (Dec 1 night)
 
-Branch: `colin/auth-and-tests` (not merged into `main`, so nothing of Jeremias's is touched).
+branch: `colin/auth-and-tests`
 
-## Tonight (Dec 1) - what's left
+## Jeremias - still to do
 
-**Report split** (Word doc, comments on each heading say who writes it):
-- Colin: 1 Intro, 2 Tools and Setup, 3 Framework Design, 4.1 his classes, 6 Results
-- Jeremias: 4 intro paragraph, 4.2 his classes, 5 Parallel Execution, 6.1 Problems Found and Fixed, 7 Limitations, 8 Conclusion
-- the code appendix is already in the doc (current code, 16 files). add Jeremias's 4 classes to it once they're pushed
+1. uncomment your 4 classes in `testng.xml` and make sure they pass with `mvn test`, then push
+2. report sections: 4 intro paragraph, 4.2 your classes, 5 Parallel Execution, 6.1 Problems Found and Fixed, 7 Limitations, 8 Conclusion
+3. slides (Canva, shared to you): slide 7 your classes, slide 9 your results, add a Live demo slide and a Q&A slide at the end
+4. before 10 AM Wed: merge into `main` and make the repo PUBLIC (Settings > General > Danger Zone > Change visibility)
 
-**Before 10 AM Wed:**
-1. Jeremias pushes his 4 classes and uncomments them in `testng.xml`
-2. merge `colin/auth-and-tests` into `main`
-3. make the repo PUBLIC (Jeremias owns it: Settings > General > Danger Zone > Change visibility)
-4. whoever demos runs ManualSessionSaver once on that laptop, then `mvn test`
+## Classes
 
-**Canvas (each of us, "Final Project Presentation"):** PowerPoint, report with full code appendix, voiced screen recording.
-Dr. D's email says due tonight; Canvas locks Wed 12/2 11:59 PM.
+Colin:
+1. `LoginTest` (6 tests)
+2. `RepositorySearchTest` (6)
+3. `RepositoryNavigationTest` (6)
+4. `IssuesTest` (7)
 
-## Who does what
+plus `TotpGeneratorTest` (5 unit tests for the 2fa code generator)
 
-**Colin's 4 classes (DONE, in this branch):**
+Jeremias:
+1. `CollaboratorInviteTest` (5)
+2. `PullRequestTest` (6)
+3. `StarWatchForkTest` (5)
+4. `ProfileSettingsTest` (6)
 
-1. `LoginTest`: login + TOTP 2FA (6 tests)
-2. `RepositorySearchTest`: repo search (6 tests)
-3. `RepositoryNavigationTest`: README, branches, files, tabs, 404s (6 tests)
-4. `IssuesTest`: issue list, filters, open issue, access control, create issue (7 tests)
+## Results so far
 
-Plus `TotpGeneratorTest` (5 unit tests for the 2FA code generator; supporting, not one of the 8).
+`mvn test` logged in to the test account through a saved session: 30 tests, 28 passed, 0 failed, 2 skipped (Colin's classes).
+- `invalidTotpCodeIsRejected` skips because no 2fa key is set up, we log in by hand once instead
+- `loggedInUserCanCreateIssue` skips without `GITHUB_TEST_REPO`
 
-**Jeremias's 4 classes (TODO):** each needs at least 5 tests. These follow the plan from our
-11/23 meeting (the first test is inviting the dummy account to a repo):
+browsers show by default for the demo, each one in its own corner, with a red outline and a 1 sec pause on every click/typing/page load.
+`HEADLESS=true` hides them, `DEMO_PAUSE_MS=0` runs full speed.
+if a test lands on GitHub's "Unicorn!" page thats github being overloaded, just rerun it.
 
-1. `CollaboratorInviteTest`: invite the test user to a repo you own; invite a username that
-   does not exist (error); invite someone already invited (error/duplicate); pending invite
-   is listed; cancel the invite. (Needs the repo OWNER logged in. The test account must own the
-   repo, or run these with a session saved for the owner.)
-2. `PullRequestTest`: PR list loads; open/closed filter; open a PR and check the Files changed
-   tab; PR number 999999999 is 404; logged-out "New pull request" / compare needs login.
-3. `StarWatchForkTest`: star count shows on a public repo; logged-out Star redirects to login;
-   logged-in star then unstar toggles; Watch menu options appear; fork page needs login.
-4. `ProfileSettingsTest`: public profile shows username; Repositories tab; nonexistent user is
-   404; logged-in Settings profile shows the Name field; bio over 160 characters (boundary).
-
-## Verified results (Colin's machine, actually run)
-
-`mvn test`, Chrome 158, JDK 27, logged in to the real test account (CenFinalProject) through a saved session:
-**30 tests: 28 passed, 0 failed, 2 skipped** (Dec 1 evening). Parallel confirmed (classes start at the same second in the report).
-
-The 2 skips:
-- `invalidTotpCodeIsRejected`: needs `GITHUB_TOTP_SECRET`. We log in by hand once instead (ManualSessionSaver), so no 2FA key is set up.
-- `loggedInUserCanCreateIssue`: needs `GITHUB_TEST_REPO` (a repo the test account can write to).
-
-Browsers now open visibly by default so the demo shows them. Set `HEADLESS=true` to hide them.
-Demo mode (Dec 1): each of the 4 parallel browsers snaps to its own corner of the screen, and every click,
-typing and page load gets a red outline and a 1 sec pause (`DEMO_PAUSE_MS`, default 1000, 0 = full speed).
-Full visible run takes about 1 min. If one test shows GitHub's "Unicorn!" page, that's GitHub rate limiting
-after many runs, not our test; rerun it.
-
-## What is NOT done yet
-
-1. **Real login: DONE on Colin's machine.** The GitHub password is the same as the email account's. Each person
-   who runs the tests has to run ManualSessionSaver once on their own computer (the saved login is gitignored
-   and never pushed).
-2. Jeremias's 4 classes (above).
-3. Uncomment those 4 classes in `testng.xml`.
-4. Report: fill in the TODO parts of `docs/REPORT_DRAFT.md`, paste code in the appendix,
-   convert to Word/PDF. PowerPoint and the narrated screen recording.
-5. Merge this branch into `main` and **make the repo PUBLIC before submitting** (Dr. D has to see it).
-
-## How Jeremias can continue
+## Running it on your computer
 
 ```bash
 git fetch
-git checkout colin/auth-and-tests          # or merge it into main first
-mvn test                                    # should be 27 pass / 3 skip without credentials
+git checkout colin/auth-and-tests
+mvn test-compile exec:java -Dexec.mainClass=cen4072.framework.ManualSessionSaver   # once, log in by hand when chrome opens
+mvn test
 ```
 
-Then set the test account variables (README.md > Environment variables) and run
-`mvn test -Dtest=LoginTest`. Expected: all 6 pass. If GitHub shows a CAPTCHA or emails a
-device code, run the manual session saver once (README.md > "If GitHub blocks the automated
-login") and re-run.
+the saved login only works on the computer you ran it on. never commit `.auth/` or any password, `.gitignore` already blocks `.auth/`, `.env` and `target/`.
 
-To write a class: copy the pattern in `IssuesTest` (extend `BaseTest`, use `open()`,
-`textOf()`, `webWait()`, and call `loginOrSkip()` for logged-in tests), then add it to
-`testng.xml`. Add pseudocode for it to `PSEUDOCODE.md` (sections 8 to 11 show the format).
+## Due
 
-Never commit `.auth/` (saved login cookies) or any password/secret. `.gitignore` already
-blocks `.auth/`, `.env`, and `target/`.
-
-## Due dates
-
-- Presentation + live demo: **Wed Dec 2, 10:00 AM, SH127** (Group 5, all members, whole session)
-- Individual Canvas submissions (PPT, report with full code, narrated recording): Wed Dec 2, 11:59 PM
+- presentation + live demo: Wed Dec 2, 10:00 AM, SH127
+- each of us uploads on Canvas ("Final Project Presentation"): PowerPoint, report with full code appendix, voiced screen recording. Canvas allows 2 attempts, locks Wed 11:59 PM

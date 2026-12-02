@@ -96,7 +96,6 @@ src/test/java/cen4072/
                TotpGeneratorTest (+ Jeremias's 4 classes)
 testng.xml     suite: parallel="classes" thread-count="4"
 PSEUDOCODE.md  pseudocode for the framework and tests
-docs/REPORT_DRAFT.md  report draft
 STATUS.md      what is done / what is left
 ```
 
