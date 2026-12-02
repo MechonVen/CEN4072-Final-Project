@@ -13,7 +13,7 @@ import org.testng.annotations.Test;
 
 import cen4072.framework.BaseTest;
 
-// third class (Colin): clicking around a public repo (readme, branches, files, tabs, 404s)
+// third class(Colin): clicking around a public repo. readme, branches, files, tabs, 404s
 public class RepositoryNavigationTest extends BaseTest {
 
     private static final String REPO = "/SeleniumHQ/selenium";
@@ -21,7 +21,7 @@ public class RepositoryNavigationTest extends BaseTest {
     @Test(description = "positive: repo home page shows its name and the readme")
     public void repoHomeShowsReadme() {
         open(REPO);
-        // grab the readme text inside the wait cause it reloads once after the page loads
+        //grab the readme text inside the wait cause it reloads once after page loads
         String readmeText = webWait().until(d -> {
             String text = d.findElement(By.cssSelector("article.markdown-body")).getText();
             return text.isBlank() ? null : text;
@@ -30,7 +30,7 @@ public class RepositoryNavigationTest extends BaseTest {
         assertTrue(readmeText.contains("Selenium"), "readme should mention selenium");
     }
 
-    @Test(description = "positive: branch button shows the default branch trunk")
+    @Test(description = "Positive: branch button shows the default branch trunk")
     public void branchPickerShowsDefaultBranch() {
         open(REPO);
         String label = attributeOf(By.cssSelector("button[aria-label$=' branch']"), "aria-label");
@@ -44,7 +44,7 @@ public class RepositoryNavigationTest extends BaseTest {
                 By.cssSelector("a#issues-tab, nav[aria-label='Repository'] a[href$='/issues']")));
         issuesTab.click();
         webWait().until(ExpectedConditions.urlContains("/issues"));
-        // github changes the url first and the title a sec later so wait for both
+        // Github changes the url first and the title a sec later so wait for both
         webWait().until(ExpectedConditions.titleContains("Issues"));
         assertTrue(driver().getTitle().startsWith("Issues"), "title was: " + driver().getTitle());
     }
@@ -52,8 +52,8 @@ public class RepositoryNavigationTest extends BaseTest {
     @Test(description = "positive: clicking a folder then a file shows the folder and file pages")
     public void openingFolderAndFileShowsContents() {
         open(REPO);
-        // the page has a hidden mobile copy of every link so click the one you can see
-        // .github is near the top so it's on screen without scrolling
+        // The page has a hidden mobile copy of every link so click the one u can see
+        //.github is near the top so its on screen without scrolling
         clickVisible(By.cssSelector("a[title='.github']"));
         webWait().until(ExpectedConditions.urlContains("/tree/trunk/.github"));
         webWait().until(ExpectedConditions.titleContains(".github"));
@@ -76,7 +76,7 @@ public class RepositoryNavigationTest extends BaseTest {
         assertTrue(raw.isDisplayed(), "file page should have the Raw button");
     }
 
-    // clicks the visible copy of a link, keeps trying if something is covering it or it reloads
+    // clicks the visible copy of a link. keeps trying if something is covering it or it reloads
     private void clickVisible(By locator) {
         webWait().ignoring(ElementClickInterceptedException.class)
                 .ignoring(StaleElementReferenceException.class).until(d -> {
@@ -96,7 +96,7 @@ public class RepositoryNavigationTest extends BaseTest {
         assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());
     }
 
-    @Test(description = "boundary: a branch that doesnt exist shows a 404")
+    @Test(description = "Boundary: a branch that doesnt exist shows a 404")
     public void nonexistentBranchShows404() {
         open(REPO + "/tree/no-such-branch-zz91");
         assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());

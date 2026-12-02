@@ -11,19 +11,19 @@ import org.testng.annotations.Test;
 
 import cen4072.framework.BaseTest;
 
-// second class (Colin): github repo search, runs logged out and only reads stuff
+// second class(Colin): Github repo search. runs logged out and only reads stuff
 public class RepositorySearchTest extends BaseTest {
 
     private static final By RESULTS_LIST = By.cssSelector("[data-testid='results-list']");
     private static final By RESULT_LINKS = By.cssSelector("[data-testid='results-list'] .search-title a");
     private static final By RESULT_ITEMS = By.xpath("//*[@data-testid='results-list']/div");
 
-    // opens the repo search page for a query
+    //opens the repo search page for a query
     private void search(String encodedQuery) {
         open("/search?q=" + encodedQuery + "&type=repositories");
     }
 
-    @Test(description = "positive: searching selenium brings up SeleniumHQ/selenium")
+    @Test(description = "Positive: searching selenium brings up SeleniumHQ/selenium")
     public void searchReturnsRelevantResults() {
         search("selenium");
         List<String> results = textsOf(RESULT_ITEMS);
@@ -35,7 +35,7 @@ public class RepositorySearchTest extends BaseTest {
     @Test(description = "negative: a nonsense search shows no repos")
     public void nonsenseQueryReturnsNoResults() {
         search("zzqxv8732kjhqwpmnbx11");
-        // wait for the page to say nothing matched
+        // Wait for the page to say nothing matched
         webWait().until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("main"), "Repositories"));
         webWait().until(d -> d.findElement(By.tagName("main")).getText().toLowerCase().contains("did not match")
                 || d.findElements(RESULTS_LIST).isEmpty());
@@ -47,7 +47,7 @@ public class RepositorySearchTest extends BaseTest {
         search("selenium+language%3Ajava");
         List<String> items = textsOf(RESULT_ITEMS);
         assertTrue(items.size() > 0, "should get at least one result");
-        // every row should say Java
+        //every row should say java
         for (String item : items) {
             assertTrue(item.contains("Java"), "this result isnt java: " + item);
         }
@@ -68,15 +68,15 @@ public class RepositorySearchTest extends BaseTest {
         assertTrue(driver().getTitle().contains(repoName), "title should say " + repoName);
     }
 
-    @Test(description = "boundary: really long search with special characters doesnt break the page")
+    @Test(description = "Boundary: really long search w special characters doesnt break the page")
     public void longSpecialCharacterQueryHandledGracefully() {
-        // 250 letters plus an html tag, quotes and an & (url encoded)
+        // 250 letters plus a html tag, quotes and & (url encoded)
         String longQuery = "a".repeat(250) + "+%3Cb+id%3D%22cen4072probe%22%3Ex%3C%2Fb%3E+%22%27%26";
         search(longQuery);
         webWait().until(d -> d.getTitle() != null && !d.getTitle().isBlank());
         assertFalse(isNotFoundPage(), "shouldnt be a 404");
         assertFalse(driver().getTitle().toLowerCase().contains("error"), "shouldnt be an error page");
-        // if the html tag shows up as a real element the page is injectable
+        //If the html tag shows up as a real element the page is injectable
         assertTrue(driver().findElements(By.id("cen4072probe")).isEmpty(), "search text shouldnt turn into html");
     }
 

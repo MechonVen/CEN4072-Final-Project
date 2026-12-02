@@ -34,7 +34,7 @@ Nothing secret is stored in the code or the repo. Set these on your own machine 
 | `GITHUB_TEST_REPO` | issue creation test | `owner/name` of a repo the test account can write to |
 | `GITHUB_SESSION_FILE` | optional | Where the saved login cookies go (default `.auth/github-session.json`, gitignored) |
 | `HEADLESS` | optional | `true` to hide the browsers; by default they open visibly so you can watch |
-| `DEMO_PAUSE_MS` | optional | Pause (ms) after each page load and before each browser closes so the demo is watchable. Default `1000`, `0` turns it off |
+| `DEMO_PAUSE_MS` | optional | Pause (ms) before and after every click, typing and page load (the element is outlined in red first), and before each browser closes, so the demo is easy to follow. Default `1000`, `0` turns it off |
 
 Windows PowerShell (current window only):
 

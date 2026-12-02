@@ -84,8 +84,7 @@ public abstract class BaseTest {
     }
 
     protected void open(String path) {
-        driver().get(Config.BASE_URL + path);
-        demoPause();
+        driver().get(Config.BASE_URL + path); // DemoListener pauses after the page loads
     }
 
     /** GitHub's 404 page; used by the negative tests. */

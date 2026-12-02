@@ -16,13 +16,13 @@ import org.testng.annotations.Test;
 import cen4072.framework.BaseTest;
 import cen4072.framework.Config;
 
-// fourth class (Colin): github issues, the list, filters, opening one, and who can make one
+// fourth class(Colin): Github issues. the list, filters, opening one and who can make one
 public class IssuesTest extends BaseTest {
 
     private static final String PUBLIC_REPO = "/octocat/Hello-World";
     private static final By ISSUE_LINKS = By.cssSelector("[data-testid='issue-listitem-title-link']");
 
-    // grabs the links to every issue on the page, keeps trying till the list loads
+    //grabs the links to every issue on the page, keeps trying till the list loads
     private List<String> issueHrefs() {
         return webWait().until(d -> {
             List<String> hrefs = new ArrayList<>();
@@ -41,13 +41,13 @@ public class IssuesTest extends BaseTest {
         assertTrue(hrefs.get(0).contains("/octocat/Hello-World/issues/"), "link should go to an issue in this repo");
     }
 
-    @Test(description = "positive: is:closed filter only shows issues that arent open")
+    @Test(description = "Positive: is:closed filter only shows issues that arent open")
     public void closedFilterListsClosedIssues() {
         open(PUBLIC_REPO + "/issues?q=is%3Aissue%20is%3Aclosed");
         // the list reloads once the filter kicks in so read the links inside the wait
         driver().get(issueHrefs().get(0));
         String state = textOf(By.cssSelector("[data-testid='header-state']"));
-        // github says "Done" or "Not planned" for closed ones, never "Open"
+        // Github says "Done" or "Not planned" for closed ones never "Open"
         assertFalse(state.equalsIgnoreCase("Open"), "state was: " + state);
     }
 
@@ -72,7 +72,7 @@ public class IssuesTest extends BaseTest {
         assertEquals(textOf(By.cssSelector("[data-testid='issue-title']")), listTitle, "title should match the list");
     }
 
-    @Test(description = "boundary: an issue number way past the last one shows a 404")
+    @Test(description = "Boundary: an issue number way past the last one shows a 404")
     public void nonexistentIssueShows404() {
         open(PUBLIC_REPO + "/issues/999999999");
         assertTrue(isNotFoundPage(), "title was: " + driver().getTitle());
@@ -92,7 +92,7 @@ public class IssuesTest extends BaseTest {
             throw new SkipException("Set GITHUB_TEST_REPO=owner/name (a repo the test account can write to)");
         }
         loginOrSkip();
-        // timestamp in the title so every run makes a different issue
+        //timestamp in the title so every run makes a diff issue
         String title = "CEN4072 automated test issue " + System.currentTimeMillis();
         open("/" + Config.testRepo() + "/issues/new");
         WebElement titleBox = waitFor(By.cssSelector("input[aria-label='Add a title'], #issue_title"));

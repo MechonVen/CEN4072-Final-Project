@@ -1,10 +1,16 @@
 package cen4072.framework;
 
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import org.openqa.selenium.Dimension;
+import org.openqa.selenium.Point;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.events.EventFiringDecorator;
 
 /**
  * One WebDriver per thread. TestNG runs test classes on parallel threads, and
@@ -15,11 +21,19 @@ public final class DriverFactory {
 
     private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
 
+    // each test thread gets its own corner of the screen (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right)
+    private static final AtomicInteger NEXT_CORNER = new AtomicInteger();
+    private static final ThreadLocal<Integer> CORNER =
+            ThreadLocal.withInitial(() -> NEXT_CORNER.getAndIncrement() % 4);
+
     private DriverFactory() {
     }
 
     public static WebDriver createDriver() {
-        WebDriver driver = newChrome();
+        WebDriver original = newChrome();
+        snapToCorner(original);
+        // wrap the browser so every page load, click and typing pauses for the demo
+        WebDriver driver = new EventFiringDecorator<>(new DemoListener(original)).decorate(original);
         DRIVER.set(driver);
         return driver;
     }
@@ -40,6 +54,25 @@ public final class DriverFactory {
             } finally {
                 DRIVER.remove();
             }
+        }
+    }
+
+    /** Puts this thread's browser in its own quarter of the screen so all 4 parallel ones are visible. */
+    private static void snapToCorner(WebDriver driver) {
+        if (Config.headless() || GraphicsEnvironment.isHeadless()) {
+            return;
+        }
+        try {
+            Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+            int w = screen.width / 2;
+            int h = screen.height / 2;
+            int corner = CORNER.get();
+            int x = screen.x + (corner % 2) * w;
+            int y = screen.y + (corner / 2) * h;
+            driver.manage().window().setPosition(new Point(x, y));
+            driver.manage().window().setSize(new Dimension(w, h));
+        } catch (RuntimeException ignored) {
+            // window placement is only for the demo; never fail a test because of it
         }
     }
 
