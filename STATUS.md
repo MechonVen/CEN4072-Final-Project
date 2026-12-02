@@ -1,6 +1,22 @@
-# STATUS (updated Tue Dec 1 2026, evening)
+# STATUS (updated Tue Dec 1 2026, night)
 
 Branch: `colin/auth-and-tests` (not merged into `main`, so nothing of Jeremias's is touched).
+
+## Tonight (Dec 1) - what's left
+
+**Report split** (Word doc, comments on each heading say who writes it):
+- Colin: 1 Intro, 2 Tools and Setup, 3 Framework Design, 4.1 his classes, 6 Results
+- Jeremias: 4 intro paragraph, 4.2 his classes, 5 Parallel Execution, 6.1 Problems Found and Fixed, 7 Limitations, 8 Conclusion
+- the code appendix is already in the doc (current code, 16 files). add Jeremias's 4 classes to it once they're pushed
+
+**Before 10 AM Wed:**
+1. Jeremias pushes his 4 classes and uncomments them in `testng.xml`
+2. merge `colin/auth-and-tests` into `main`
+3. make the repo PUBLIC (Jeremias owns it: Settings > General > Danger Zone > Change visibility)
+4. whoever demos runs ManualSessionSaver once on that laptop, then `mvn test`
+
+**Canvas (each of us, "Final Project Presentation"):** PowerPoint, report with full code appendix, voiced screen recording.
+Dr. D's email says due tonight; Canvas locks Wed 12/2 11:59 PM.
 
 ## Who does what
 
