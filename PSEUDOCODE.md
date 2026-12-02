@@ -134,7 +134,17 @@ FUNCTION newChrome(headless):
     RETURN driver
 
 BEFORE EACH TEST METHOD:
-    threadDriver.set(newChrome(Config.headless))
+    original = newChrome(Config.headless)
+    corner = this thread's corner (0..3, handed out once per thread)
+    move/resize original to that quarter of the screen   // 4 parallel browsers, one per corner
+    driver = wrap original with DemoListener             // demo pauses, see below
+    threadDriver.set(driver)
+
+DEMO LISTENER (makes the live demo easy to follow; DEMO_PAUSE_MS, default 1000, 0 = off):
+    BEFORE click or typing: outline the element in red, scroll it into view, pause
+    AFTER click, typing, page load or refresh: pause
+    finding elements is NOT paused (waits look for elements many times a second)
+    AFTER EACH TEST, before closing the browser: pause so the last page stays up
 
 AFTER EACH TEST METHOD (always runs, even after a failure):
     driver = threadDriver.get()

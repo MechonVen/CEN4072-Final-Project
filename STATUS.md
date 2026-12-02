@@ -37,6 +37,10 @@ The 2 skips:
 - `loggedInUserCanCreateIssue`: needs `GITHUB_TEST_REPO` (a repo the test account can write to).
 
 Browsers now open visibly by default so the demo shows them. Set `HEADLESS=true` to hide them.
+Demo mode (Dec 1): each of the 4 parallel browsers snaps to its own corner of the screen, and every click,
+typing and page load gets a red outline and a 1 sec pause (`DEMO_PAUSE_MS`, default 1000, 0 = full speed).
+Full visible run takes about 1 min. If one test shows GitHub's "Unicorn!" page, that's GitHub rate limiting
+after many runs, not our test; rerun it.
 
 ## What is NOT done yet
 
